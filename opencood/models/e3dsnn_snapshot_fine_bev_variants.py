@@ -337,6 +337,9 @@ class FineBevQualityNorm(FineBevQuality):
         super().__init__(args)
         self.fold_mode = str(args.get('quality_fold', 'norm'))
         self.fold_const = float(args.get('quality_fold_const', 0.5))
+        if bool(args.get('freeze_for_quality', False)):
+            for name, parameter in self.named_parameters():
+                parameter.requires_grad_(name.startswith('quality_head'))
 
     def _detect_highres(self, spatial, local):
         out = super()._detect_highres(spatial, local)

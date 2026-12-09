@@ -48,6 +48,9 @@ class IntermediateFusionDatasetIrregular(basedataset.BaseDataset):
         self.params = params
         self.visualize = visualize
         self.train = train
+        # Temporal models consume both voxel dictionaries. Synchronous SpikeCoop
+        # evaluation only consumes the history slot that contains this same scan.
+        self.include_current_voxels = True
 
         self.pre_processor = None
         self.post_processor = None
@@ -941,7 +944,7 @@ class IntermediateFusionDatasetIrregular(basedataset.BaseDataset):
             selected_cav_processed.update({'projected_lidar': projected_lidar})
 
         lidar_np = mask_points_by_range(lidar_np, self.params['preprocess']['cav_lidar_range'])
-        curr_feature = self.pre_processor.preprocess(lidar_np)
+        curr_feature = self.pre_processor.preprocess(lidar_np) if self.include_current_voxels else {}
         
         # past k transfomation matrix
         past_k_tr_mats = []
@@ -1275,8 +1278,9 @@ class IntermediateFusionDatasetIrregular(basedataset.BaseDataset):
         object_bbx_mask = torch.from_numpy(np.array(object_bbx_mask))
         
         curr_merged_feature_dict = self.merge_features_to_dict(curr_processed_lidar_list)
-        curr_processed_lidar_torch_dict = \
+        curr_processed_lidar_torch_dict = (
             self.pre_processor.collate_batch(curr_merged_feature_dict)
+            if self.include_current_voxels else {})
         # processed_lidar_list: list, len is 6. [batch_i] is OrderedDict, 3 keys: {'voxel_features': , ...}
         # example: {'voxel_features':[np.array([1,2,3]]),
         # np.array([3,5,6]), ...]}
